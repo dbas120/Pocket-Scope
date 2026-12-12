@@ -4,7 +4,7 @@ import { analyzeCapture, type FullAnalysis } from '../analysis'
 import { applyFilter } from '../filters'
 
 /** Live captures can grow large fast; warn (but don't hard-stop) past this many packets. */
-export const LIVE_CAPTURE_SOFT_LIMIT = 50_000
+export const LIVE_CAPTURE_SOFT_LIMIT = 200_000
 
 interface CaptureState {
   capture: Capture | null

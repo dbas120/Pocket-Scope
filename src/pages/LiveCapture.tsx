@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveCaptureStore } from '../state/liveCaptureStore'
-import { useCaptureStore } from '../state/captureStore'
+import { useCaptureStore, LIVE_CAPTURE_SOFT_LIMIT } from '../state/captureStore'
 import { writeClassicPcap } from '../packet-engine'
 import { StatCard } from '../components/StatCard'
 
@@ -188,7 +188,7 @@ node bridge.mjs`}
           </div>
           {softLimitWarning && (
             <div className="card small" style={{ color: 'var(--warning)' }}>
-              This capture has grown past 50,000 packets. Long-running live captures are kept entirely in this tab's
+              This capture has grown past {LIVE_CAPTURE_SOFT_LIMIT.toLocaleString()} packets. Long-running live captures are kept entirely in this tab's
               memory, so very large ones can slow the page down or exhaust memory — consider stopping and exporting.
             </div>
           )}
