@@ -125,14 +125,17 @@ function main() {
   const opts = parseArgs(process.argv.slice(2))
   const token = opts.token || randomBytes(16).toString('hex')
 
+  // Only the Origin check happens here: a verifyClient rejection is an HTTP-level
+  // 401 during the WebSocket handshake, and browsers deliberately hide the reason
+  // for a failed handshake from JS (no status code, no close code — just a generic
+  // "failed" error). That's fine for Origin (an unexpected page silently can't
+  // connect), but a bad *token* is something the user typed and needs to be told
+  // about, so it's checked after the handshake completes instead, where the bridge
+  // can close with a specific code the client-side code already knows how to read.
   const wss = new WebSocketServer({
     port: opts.port,
     host: '127.0.0.1',
-    verifyClient: (info) => {
-      if (!isOriginAllowed(info.origin, opts.allowOrigins)) return false
-      const url = new URL(info.req.url, 'http://localhost')
-      return url.searchParams.get('token') === token
-    },
+    verifyClient: (info) => isOriginAllowed(info.origin, opts.allowOrigins),
   })
 
   console.log('PacketScope live-capture bridge')
@@ -146,7 +149,13 @@ function main() {
   console.log('')
   console.log('Press Ctrl+C to stop.')
 
-  wss.on('connection', (ws) => {
+  wss.on('connection', (ws, req) => {
+    const url = new URL(req.url, 'http://localhost')
+    if (url.searchParams.get('token') !== token) {
+      ws.close(4001, 'Invalid token')
+      return
+    }
+
     let child = null
 
     const send = (obj) => {
