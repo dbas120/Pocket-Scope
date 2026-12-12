@@ -7,6 +7,7 @@ import { Statistics } from './pages/Statistics'
 import { TcpAnalyzerPage } from './pages/TcpAnalyzer'
 import { DnsAnalyzerPage } from './pages/DnsAnalyzer'
 import { PcapImporter } from './pages/PcapImporter'
+import { LiveCapture } from './pages/LiveCapture'
 import { Diagnostics } from './pages/Diagnostics'
 import { Assistant } from './pages/Assistant'
 import { Settings } from './pages/Settings'
@@ -31,6 +32,7 @@ export function App() {
           <Route path="/tcp" element={<TcpAnalyzerPage />} />
           <Route path="/dns" element={<DnsAnalyzerPage />} />
           <Route path="/import" element={<PcapImporter />} />
+          <Route path="/live" element={<LiveCapture />} />
           <Route path="/diagnostics" element={<Diagnostics />} />
           <Route path="/assistant" element={<Assistant />} />
           <Route path="/settings" element={<Settings />} />

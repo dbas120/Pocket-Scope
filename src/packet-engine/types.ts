@@ -139,7 +139,7 @@ export interface ParsedPacket {
 export interface CaptureMeta {
   fileName: string
   fileSizeBytes: number
-  format: 'pcap' | 'pcapng'
+  format: 'pcap' | 'pcapng' | 'live'
   linkType: LinkType
   snapLen: number
   byteOrder: 'le' | 'be'

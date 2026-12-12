@@ -20,6 +20,7 @@ Live at: `https://<your-username>.github.io/<your-repo>/` once deployed (see
 | TCP Analyzer (conversations, handshake state, retransmissions, RTT) | `/tcp` |
 | DNS Analyzer (query/response pairing, failures, resolution time) | `/dns` |
 | PCAP/PCAPNG Importer | `/import` |
+| Live Capture (via an optional local bridge, see below) | `/live` |
 | Network Diagnostics (capture health findings + browser connection info) | `/diagnostics` |
 | AI Network Assistant (chat about the loaded capture) | `/assistant` |
 | Settings (theme, AI key, data controls) | `/settings` |
@@ -46,6 +47,10 @@ A native mobile app (not included in this repo) can use platform-supported captu
 network diagnostics that a browser simply cannot — see the in-app Diagnostics page for the same
 explanation your users will see.
 
+If you want live traffic rather than a pre-captured file, see
+[Live Capture (optional, local bridge)](#live-capture-optional-local-bridge) below — it's a separate
+local helper process, not a capability of the website itself.
+
 ## AI features
 
 Two things use "AI" in this app, and **both run 100% locally by default**:
@@ -64,23 +69,45 @@ raw packet bytes, never the file itself) directly from your browser to `api.anth
 is stored only in `localStorage` on your device. Nothing is ever sent anywhere without that explicit
 opt-in.
 
+## Live Capture (optional, local bridge)
+
+The website still cannot open raw sockets — no browser can. `live-bridge/` is a small standalone
+Node.js program you run **on your own machine** (never on GitHub Pages, never on any server) that
+launches `tshark` on a real network interface and streams the captured packets to the `/live` page
+over a local WebSocket. Once connected, Dashboard, Packet Analyzer, Statistics, TCP/DNS analyzers,
+and Diagnostics all work on the live data exactly as they do on an imported file, and you can export
+the accumulated capture back out as a `.pcap` file at any time.
+
+```bash
+cd live-bridge
+npm install
+node bridge.mjs
+```
+
+This prints a WebSocket URL and a one-time token to paste into the Live Capture page. See
+[`live-bridge/README.md`](live-bridge/README.md) for requirements (Wireshark/tshark, capture
+permissions per OS) and the full security model: the bridge binds to `127.0.0.1` only, requires a
+token, and only accepts connections from an allowlisted browser `Origin` (localhost dev servers and
+`*.github.io` by default), so an unrelated tab can't silently connect to it.
+
 ## Project structure
 
 ```
 /src
   /components      Reusable UI (nav, tables, charts, hex dump, filter bar, file importer, icons)
   /pages           One file per route/tool listed above
-  /packet-engine   Binary .pcap/.pcapng parser + Ethernet/ARP/IP/TCP/UDP/ICMP/DNS dissectors
+  /packet-engine   Binary .pcap/.pcapng parser + streaming live decoder + pcap writer + dissectors
   /filters         Tokenizer, parser, evaluator for the Wireshark-style filter language
   /ai              Offline NL→filter engine + offline/bring-your-own-key assistant
   /analysis        Statistics, TCP analysis, DNS analysis, diagnostics
-  /state           Zustand stores (loaded capture + analysis, persisted settings)
+  /state           Zustand stores (loaded/live capture + analysis, live WS connection, settings)
   /styles          Global CSS (theming via CSS variables, responsive layout)
 /public
   /icons           Generated PWA icons (see scripts/generate-icons.mjs)
   favicon.svg
 /scripts
   generate-icons.mjs   Regenerates the PNG icons with no image-library dependency
+/live-bridge       Standalone local helper for live capture (see above) — not part of the web build
 /.github/workflows
   deploy.yml       Builds and deploys to GitHub Pages on every push to main
 ```

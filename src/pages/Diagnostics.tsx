@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useCaptureStore } from '../state/captureStore'
 import { getBrowserNetworkInfo, type BrowserNetworkInfo } from '../analysis/diagnostics'
 import type { Severity } from '../analysis/diagnostics'
@@ -75,9 +76,13 @@ export function Diagnostics() {
         <p className="small muted">
           Browsers deliberately sandbox web pages away from raw sockets and device network interfaces — there is no
           web API to capture packets flowing in or out of your device. That's a browser security boundary, not a
-          limitation of this app. The native PacketScope mobile app can use platform-supported capture APIs instead.
-          Here, import a .pcap/.pcapng file (captured with Wireshark, tcpdump, or your router) and this page will
-          analyze it fully offline.
+          limitation of this app. This page itself still cannot capture anything on its own.
+        </p>
+        <p className="small muted">
+          Two ways around it: import a .pcap/.pcapng file (captured with Wireshark, tcpdump, or your router) and this
+          app will analyze it fully offline, or run the <strong>local capture bridge</strong> on your own machine —
+          it launches <code>tshark</code> for you and streams packets to the <Link to="/live">Live Capture</Link>{' '}
+          page over a token-protected local connection, so the rest of this app works on live traffic too.
         </p>
       </div>
 

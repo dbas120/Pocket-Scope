@@ -9,14 +9,41 @@ export interface RawPacket {
   data: Uint8Array
 }
 
-const MAGIC_US_LE = 0xa1b2c3d4
-const MAGIC_US_SWAPPED = 0xd4c3b2a1
-const MAGIC_NS_LE = 0xa1b23c4d
-const MAGIC_NS_SWAPPED = 0x4d3cb2a1
+export const MAGIC_US_LE = 0xa1b2c3d4
+export const MAGIC_US_SWAPPED = 0xd4c3b2a1
+export const MAGIC_NS_LE = 0xa1b23c4d
+export const MAGIC_NS_SWAPPED = 0x4d3cb2a1
 
-const LINK_TYPE_NAMES: Record<number, LinkType> = {
+/** Size in bytes of the classic pcap global file header. */
+export const PCAP_GLOBAL_HEADER_LEN = 24
+/** Size in bytes of each classic pcap per-packet record header. */
+export const PCAP_RECORD_HEADER_LEN = 16
+
+export const LINK_TYPE_NAMES: Record<number, LinkType> = {
   1: 'ethernet',
   101: 'raw-ip',
+}
+
+export const LINK_TYPE_NUMBERS: Record<LinkType, number> = {
+  ethernet: 1,
+  'raw-ip': 101,
+  unknown: 1,
+}
+
+/** Decodes the byte-order and timestamp resolution encoded in a classic pcap magic number. */
+export function decodeClassicMagic(magic: number): { littleEndian: boolean; nsResolution: boolean } | null {
+  switch (magic) {
+    case MAGIC_US_LE:
+      return { littleEndian: true, nsResolution: false }
+    case MAGIC_US_SWAPPED:
+      return { littleEndian: false, nsResolution: false }
+    case MAGIC_NS_LE:
+      return { littleEndian: true, nsResolution: true }
+    case MAGIC_NS_SWAPPED:
+      return { littleEndian: false, nsResolution: true }
+    default:
+      return null
+  }
 }
 
 export function isClassicPcap(bytes: Uint8Array): boolean {
@@ -36,28 +63,11 @@ export function parseClassicPcap(
 ): { meta: CaptureMeta; packets: RawPacket[]; warnings: string[] } {
   const warnings: string[] = []
   const magicProbe = new DataView(bytes.buffer, bytes.byteOffset, 4).getUint32(0, true)
-  let littleEndian: boolean
-  let nsResolution: boolean
-  switch (magicProbe) {
-    case MAGIC_US_LE:
-      littleEndian = true
-      nsResolution = false
-      break
-    case MAGIC_US_SWAPPED:
-      littleEndian = false
-      nsResolution = false
-      break
-    case MAGIC_NS_LE:
-      littleEndian = true
-      nsResolution = true
-      break
-    case MAGIC_NS_SWAPPED:
-      littleEndian = false
-      nsResolution = true
-      break
-    default:
-      throw new Error('Not a recognized classic pcap file (bad magic number).')
+  const decoded = decodeClassicMagic(magicProbe)
+  if (!decoded) {
+    throw new Error('Not a recognized classic pcap file (bad magic number).')
   }
+  const { littleEndian, nsResolution } = decoded
 
   const reader = new ByteReader(bytes, 0, littleEndian)
   reader.skip(4) // magic

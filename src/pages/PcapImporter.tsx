@@ -88,8 +88,9 @@ export function PcapImporter() {
         <h3>Where do I get a capture file?</h3>
         <p className="small muted">
           Capture one with Wireshark, tcpdump (<code>tcpdump -w capture.pcap</code>), or your router/firewall's packet
-          capture tool, then open the resulting .pcap/.pcapng file here. Live capture isn't possible from a browser —
-          see the note on the Diagnostics page for why and what this app supports instead.
+          capture tool, then open the resulting .pcap/.pcapng file here. A browser can't capture live traffic on its
+          own, but <Link to="/live">Live Capture</Link> can, via a small local helper that runs tshark for you — see
+          that page for setup.
         </p>
       </div>
     </div>

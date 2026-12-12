@@ -1,0 +1,19 @@
+{
+  "name": "packetscope-live-bridge",
+  "version": "1.0.0",
+  "description": "Local helper that lets PacketScope's web app do live packet capture via tshark/dumpcap, streamed over a local WebSocket.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "packetscope-bridge": "./bridge.mjs"
+  },
+  "scripts": {
+    "start": "node bridge.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

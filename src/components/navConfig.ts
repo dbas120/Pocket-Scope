@@ -15,6 +15,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: '/tcp', label: 'TCP Analyzer', icon: 'tcp', description: 'Conversations, handshakes, retransmissions' },
   { path: '/dns', label: 'DNS Analyzer', icon: 'dns', description: 'Queries, responses, failures' },
   { path: '/import', label: 'PCAP Importer', icon: 'import', description: 'Load .pcap / .pcapng files' },
+  { path: '/live', label: 'Live Capture', icon: 'live', description: 'Capture live via a local bridge' },
   { path: '/diagnostics', label: 'Diagnostics', icon: 'diagnostics', description: 'Health checks and browser network info' },
   { path: '/assistant', label: 'AI Assistant', icon: 'assistant', description: 'Ask questions about this capture' },
   { path: '/settings', label: 'Settings', icon: 'settings', description: 'Theme, AI key, data controls' },

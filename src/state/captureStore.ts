@@ -1,7 +1,10 @@
 import { create } from 'zustand'
-import { parseCaptureFileFromBlob, type Capture } from '../packet-engine'
+import { parseCaptureFileFromBlob, dissectPacket, type Capture, type CaptureMeta, type RawPacket } from '../packet-engine'
 import { analyzeCapture, type FullAnalysis } from '../analysis'
 import { applyFilter } from '../filters'
+
+/** Live captures can grow large fast; warn (but don't hard-stop) past this many packets. */
+export const LIVE_CAPTURE_SOFT_LIMIT = 50_000
 
 interface CaptureState {
   capture: Capture | null
@@ -15,6 +18,10 @@ interface CaptureState {
   clear: () => void
   setFilter: (expression: string) => void
   selectPacket: (index: number | null) => void
+  /** Begins a new empty capture (used by the Live Capture page) with the given metadata. */
+  startNewCapture: (meta: CaptureMeta) => void
+  /** Dissects and appends raw packets to the in-progress capture, then re-runs analysis. */
+  appendPackets: (rawPackets: RawPacket[]) => void
 }
 
 export const useCaptureStore = create<CaptureState>()((set, get) => ({
@@ -50,4 +57,29 @@ export const useCaptureStore = create<CaptureState>()((set, get) => ({
   },
 
   selectPacket: (index: number | null) => set({ selectedPacketIndex: index }),
+
+  startNewCapture: (meta: CaptureMeta) => {
+    const capture: Capture = { meta, packets: [], parseWarnings: [] }
+    set({
+      capture,
+      analysis: analyzeCapture(capture),
+      loading: false,
+      error: null,
+      filterExpression: '',
+      filterError: null,
+      selectedPacketIndex: null,
+    })
+  },
+
+  appendPackets: (rawPackets: RawPacket[]) => {
+    if (rawPackets.length === 0) return
+    const current = get().capture
+    if (!current) return
+    const nextIndexBase = current.packets.length
+    const newlyDissected = rawPackets.map((raw, i) =>
+      dissectPacket({ ...raw, index: nextIndexBase + i }, current.meta.linkType),
+    )
+    const capture: Capture = { ...current, packets: [...current.packets, ...newlyDissected] }
+    set({ capture, analysis: analyzeCapture(capture) })
+  },
 }))

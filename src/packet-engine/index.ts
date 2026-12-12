@@ -5,6 +5,12 @@ import type { Capture } from './types'
 
 export * from './types'
 export { toHex } from './byteReader'
+export { PcapStreamDecoder } from './liveStream'
+export type { LiveStreamHeader } from './liveStream'
+export { writeClassicPcap } from './exportPcap'
+export type { PcapExportPacket } from './exportPcap'
+export { dissectPacket } from './dissect'
+export type { RawPacket } from './pcapClassic'
 
 export class CaptureParseError extends Error {}
 
