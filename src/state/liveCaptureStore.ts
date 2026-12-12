@@ -93,14 +93,33 @@ export const useLiveCaptureStore = create<LiveCaptureState>()((set, get) => ({
     ws.onclose = (event) => {
       socket = null
       clearFlushTimer()
-      set((state) =>
-        state.status === 'error'
-          ? state
-          : {
-              status: 'idle',
-              error: event.code === 4001 ? 'Connection rejected by the bridge (bad token or disallowed origin).' : null,
-            },
-      )
+      // Flush anything the periodic timer hasn't gotten to yet (same reason as
+      // disconnect/stopCapture): the connection can end here just as abruptly as
+      // from a user action, and shouldn't drop already-arrived packets either.
+      if (pendingPackets.length > 0) {
+        const batch = pendingPackets
+        pendingPackets = []
+        useCaptureStore.getState().appendPackets(batch)
+      }
+      set((state) => {
+        if (state.status === 'error') return state
+        if (event.code === 4001) {
+          return { status: 'idle', error: 'Connection rejected by the bridge (bad token or disallowed origin).' }
+        }
+        // A clean close (code 1000) is always the result of our own disconnect(),
+        // which already set status to 'idle' before calling socket.close() - so by
+        // the time this fires, state.status is 'idle' and this branch is skipped.
+        // Reaching here with status still 'capturing'/'connected' and an unclean
+        // close means the bridge process (or its connection) went away on its own.
+        if (!event.wasClean && (state.status === 'capturing' || state.status === 'connected')) {
+          return {
+            status: 'idle',
+            error:
+              'Lost connection to the capture bridge unexpectedly (it may have been stopped or crashed). Reconnect to resume.',
+          }
+        }
+        return { status: 'idle', error: null }
+      })
     }
     ws.onerror = () => {
       set({ status: 'error', error: 'Could not reach the capture bridge. Is it running, and is the URL correct?' })
