@@ -106,6 +106,21 @@ function describeSpawnError(err, tsharkPath) {
   return err.message
 }
 
+const MAX_ERROR_MESSAGE_LENGTH = 500
+
+function summarizeTsharkFailure(stderr, code) {
+  const text = stderr
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !/^Running as user/.test(line))
+    .join(' ')
+    .trim()
+  const prefixed = text ? `tshark couldn't start the capture: ${text}` : `tshark exited unexpectedly (code ${code}).`
+  return prefixed.length > MAX_ERROR_MESSAGE_LENGTH
+    ? prefixed.slice(0, MAX_ERROR_MESSAGE_LENGTH) + '…'
+    : prefixed
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2))
   const token = opts.token || randomBytes(16).toString('hex')
@@ -176,18 +191,26 @@ function main() {
           args.push('-f', msg.filter.trim())
         }
         child = spawn(opts.tsharkPath, args)
+        let stderrBuf = ''
         child.stdout.on('data', (chunk) => {
           if (ws.readyState === ws.OPEN) ws.send(chunk, { binary: true })
         })
         child.stderr.on('data', (chunk) => {
           process.stderr.write(`[tshark] ${chunk}`)
+          stderrBuf += chunk.toString('utf8')
         })
         child.on('error', (e) => {
           send({ type: 'error', message: describeSpawnError(e, opts.tsharkPath) })
           child = null
         })
-        child.on('close', () => {
+        child.on('close', (code) => {
           child = null
+          // A non-zero exit (e.g. an invalid capture filter, or no permission to capture)
+          // means tshark never started streaming, so surface its own diagnostic instead of
+          // just silently dropping back to "connected" with zero packets.
+          if (code !== 0) {
+            send({ type: 'error', message: summarizeTsharkFailure(stderrBuf, code) })
+          }
           send({ type: 'stopped' })
         })
       } else if (msg.type === 'stop') {

@@ -163,7 +163,7 @@ export const useLiveCaptureStore = create<LiveCaptureState>()((set, get) => ({
       tsResolution: 'us',
     })
     socket.send(JSON.stringify({ type: 'start', interface: selectedInterface, filter: bpfFilter || undefined }))
-    set({ status: 'capturing', packetsCaptured: 0, bytesCaptured: 0, softLimitWarning: false })
+    set({ status: 'capturing', error: null, packetsCaptured: 0, bytesCaptured: 0, softLimitWarning: false })
     clearFlushTimer()
     flushTimer = setInterval(() => {
       if (pendingPackets.length === 0) return
