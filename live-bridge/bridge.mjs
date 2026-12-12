@@ -169,7 +169,9 @@ function main() {
           send({ type: 'error', message: 'No interface specified.' })
           return
         }
-        const args = ['-i', iface, '-w', '-', '-q']
+        // -F pcap forces classic pcap output: modern tshark defaults to pcapng even with
+        // -w -, which the browser's streaming decoder (classic-pcap-only) can't read.
+        const args = ['-i', iface, '-w', '-', '-q', '-F', 'pcap']
         if (typeof msg.filter === 'string' && msg.filter.trim()) {
           args.push('-f', msg.filter.trim())
         }

@@ -112,6 +112,13 @@ export const useLiveCaptureStore = create<LiveCaptureState>()((set, get) => ({
         const buffer = event.data as ArrayBuffer
         if (!decoder) return
         const newPackets = decoder.push(new Uint8Array(buffer))
+        if (!decoder.streamHeader && decoder.warnings.length >= 3) {
+          set({
+            error:
+              "The bridge's capture stream doesn't look like classic pcap data (unrecognized header). " +
+              'Check that the bridge and tshark are up to date and can run `tshark -F pcap`.',
+          })
+        }
         if (newPackets.length > 0) {
           pendingPackets.push(...newPackets)
           const bytes = newPackets.reduce((sum, p) => sum + p.capturedLength, 0)
