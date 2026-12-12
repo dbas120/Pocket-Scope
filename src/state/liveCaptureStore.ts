@@ -143,8 +143,15 @@ export const useLiveCaptureStore = create<LiveCaptureState>()((set, get) => ({
       socket = null
     }
     clearFlushTimer()
+    // Flush anything the periodic timer hasn't gotten to yet, same as stopCapture,
+    // so disconnecting mid-capture doesn't silently drop packets that already
+    // arrived and were counted in packetsCaptured/bytesCaptured.
+    if (pendingPackets.length > 0) {
+      const batch = pendingPackets
+      pendingPackets = []
+      useCaptureStore.getState().appendPackets(batch)
+    }
     decoder = null
-    pendingPackets = []
     set({ status: 'idle', error: null })
   },
 
